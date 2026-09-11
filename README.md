@@ -1,102 +1,103 @@
 # Lofi Radio
 
-Uma rádio web de música lo-fi com estações temáticas, player contínuo e uma interface visual inspirada em diferentes atmosferas musicais.
+A web-based lo-fi music radio with themed stations, continuous playback, and a visual interface inspired by different musical atmospheres.
 
-O projeto é uma aplicação full stack composta por um frontend em React/Vite, uma API em Laravel e um banco PostgreSQL. As faixas são carregadas por estação e reproduzidas no navegador com avanço automático para a próxima música.
+The project is a full-stack application composed of a React/Vite frontend, a Laravel API, and a PostgreSQL database. Tracks are loaded by station and played directly in the browser, with automatic progression to the next track.
 
-## Funcionalidades
+## Features
 
-- Seleção entre estações lo-fi com temas diferentes:
-  - Lo-Fi Chill & 8-Bit
-  - Vaporwave Nostalgia
-  - Lo-Fi Bossa & Brasil
-  - Midnight R&B
-- Reprodução, pausa, próxima faixa e faixa anterior.
-- Controle de volume e opção de silenciar o player.
-- Avanço automático da fila quando uma faixa termina ou falha ao carregar.
-- Visualização de estação, faixa e artista atuais.
-- Lista de faixas por estação.
-- Favoritos salvos localmente no navegador.
-- Imagens de fundo e identidade visual específicas para cada estação.
-- Endpoint de verificação de saúde da API.
+* Selection between different lo-fi themed stations:
 
-## Tecnologias
+  * Lo-Fi Chill & 8-Bit
+  * Vaporwave Nostalgia
+  * Lo-Fi Bossa & Brasil
+  * Midnight R&B
+* Play, pause, next track, and previous track controls.
+* Volume control and mute option.
+* Automatic queue progression when a track finishes or fails to load.
+* Display of the current station, track, and artist.
+* Track listing by station.
+* Favorites stored locally in the browser.
+* Station-specific background images and visual identity.
+* API health check endpoint.
+
+## Technologies
 
 ### Frontend
 
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- Axios
-- Lucide React
+* React 19
+* TypeScript
+* Vite
+* Tailwind CSS
+* Axios
+* Lucide React
 
 ### Backend
 
-- PHP 8.2+
-- Laravel 12
-- Laravel Sanctum
-- Eloquent ORM
-- PHPUnit
+* PHP 8.2+
+* Laravel 12
+* Laravel Sanctum
+* Eloquent ORM
+* PHPUnit
 
-### Infraestrutura
+### Infrastructure
 
-- PostgreSQL 16
-- Nginx
-- Docker e Docker Compose
+* PostgreSQL 16
+* Nginx
+* Docker and Docker Compose
 
-## Estrutura do projeto
+## Project Structure
 
 ```text
 .
-├── backend/       # API Laravel, modelos, migrations e seeders
-├── frontend/      # Aplicação React/Vite
-├── nginx/         # Configuração do servidor Nginx
+├── backend/       # Laravel API, models, migrations, and seeders
+├── frontend/      # React/Vite application
+├── nginx/         # Nginx server configuration
 └── docker-compose.yml
 ```
 
-## Pré-requisitos
+## Prerequisites
 
-Para executar com Docker:
+To run with Docker:
 
-- Docker Desktop com Docker Compose
-- Git
+* Docker Desktop with Docker Compose
+* Git
 
-Para executar manualmente, além do Git:
+To run manually, in addition to Git:
 
-- PHP 8.2 ou superior
-- Composer
-- Node.js 20 ou superior
-- PostgreSQL 16 ou superior
+* PHP 8.2 or higher
+* Composer
+* Node.js 20 or higher
+* PostgreSQL 16 or higher
 
-## Execução com Docker
+## Running with Docker
 
-1. Clone o repositório e entre na pasta do projeto:
+1. Clone the repository and enter the project directory:
 
 ```bash
 git clone https://github.com/caiodjss/Projeto-Fullstack-Radio-Lofi.git
 cd Projeto-Fullstack-Radio-Lofi
 ```
 
-2. Crie o arquivo de ambiente do backend:
+2. Create the backend environment file:
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
-No Windows PowerShell, use:
+On Windows PowerShell, use:
 
 ```powershell
 Copy-Item backend/.env.example backend/.env
 ```
 
-3. Inicie os containers:
+3. Start the containers:
 
 ```bash
 docker compose up --build -d
 ```
 
-4. Instale as dependências, gere a chave da aplicação e configure o banco:
+4. Install the dependencies, generate the application key, and configure the database:
 
 ```bash
 docker compose exec backend composer install
@@ -104,54 +105,54 @@ docker compose exec backend php artisan key:generate
 docker compose exec backend php artisan migrate --seed
 ```
 
-As estações e faixas não são mais criadas por seeder. Em produção, o backend executa `radio:sync-r2` na inicialização e sincroniza os arquivos existentes no prefixo `audios/` do Cloudflare R2.
+Stations and tracks are no longer created by a seeder. In production, the backend runs `radio:sync-r2` during startup and synchronizes the existing files under the `audios/` prefix in Cloudflare R2.
 
-5. Acesse a aplicação frontend em [http://localhost:5173](http://localhost:5173).
+5. Open the frontend at http://localhost:5173.
 
-A API ficará disponível em [http://localhost:8000](http://localhost:8000). Os dados iniciais das estações, artistas e faixas são inseridos pelo `RadioSeeder`.
+The API will be available at http://localhost:8000. The initial station, artist, and track data is inserted by `RadioSeeder`.
 
-Para encerrar os containers:
+To stop the containers:
 
 ```bash
 docker compose down
 ```
 
-Para remover também o volume do PostgreSQL e começar com um banco vazio:
+To also remove the PostgreSQL volume and start with an empty database:
 
 ```bash
 docker compose down -v
 ```
 
-## Configuração da API
+## API Configuration
 
-O sincronizador de músicas é executado no boot do backend e também está agendado a cada dez minutos. Para o agendamento funcionar no Railway, crie um serviço Cron apontando para:
+The music synchronizer runs when the backend starts and is also scheduled to run every ten minutes. For the scheduler to work on Railway, create a Cron service pointing to:
 
 ```bash
 php artisan schedule:run
 ```
 
-Configure-o para executar a cada minuto. O Laravel decidirá quando o `radio:sync-r2` deve rodar. O sync não interrompe o backend se o R2 estiver temporariamente indisponível.
+Configure it to run every minute. Laravel will determine when `radio:sync-r2` should run. The sync process does not interrupt the backend if R2 is temporarily unavailable.
 
-O frontend usa `http://localhost:8000/api` como URL padrão. Para alterar essa URL, crie `frontend/.env` com:
+The frontend uses `http://localhost:8000/api` as its default API URL. To change this URL, create `frontend/.env` with:
 
 ```env
 VITE_API_URL=http://localhost:8000/api
 ```
 
-Quando a aplicação for executada em outro domínio ou porta, ajuste esse valor antes de iniciar o Vite.
+When running the application on another domain or port, update this value before starting Vite.
 
-No Railway, configure `VITE_API_URL` como variável de build do serviço frontend, por exemplo:
+On Railway, configure `VITE_API_URL` as a build variable for the frontend service, for example:
 
 ```env
-VITE_API_URL=https://seu-backend.up.railway.app/api
+VITE_API_URL=https://your-backend.up.railway.app/api
 ```
 
-No serviço backend, configure pelo menos:
+For the backend service, configure at least:
 
 ```env
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://seu-backend.up.railway.app
+APP_URL=https://your-backend.up.railway.app
 APP_KEY=base64:...
 DB_CONNECTION=pgsql
 DB_HOST=...
@@ -165,31 +166,31 @@ CLOUDFLARE_R2_SECRET_ACCESS_KEY=...
 CLOUDFLARE_R2_BUCKET=lofi-radio-assets
 CLOUDFLARE_R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 CLOUDFLARE_R2_URL=https://<public-domain-r2>
-CORS_ALLOWED_ORIGINS=https://seu-frontend.up.railway.app
+CORS_ALLOWED_ORIGINS=https://your-frontend.up.railway.app
 ```
 
-`CLOUDFLARE_R2_ENDPOINT` deve conter somente o domínio `.r2.cloudflarestorage.com`, sem o nome do bucket no final. O bucket é informado separadamente em `CLOUDFLARE_R2_BUCKET`.
+`CLOUDFLARE_R2_ENDPOINT` must contain only the `.r2.cloudflarestorage.com` domain, without the bucket name at the end. The bucket is configured separately through `CLOUDFLARE_R2_BUCKET`.
 
-As chaves do R2 devem ser criadas novamente caso tenham sido expostas em qualquer commit ou log. Nunca as coloque no repositório.
+R2 credentials must be regenerated if they have been exposed in any commit or log. Never commit them to the repository.
 
-## Endpoints públicos
+## Public Endpoints
 
-| Método | Endpoint | Descrição |
-| --- | --- | --- |
-| `GET` | `/api/health` | Verifica se a API está online |
-| `GET` | `/api/stations` | Lista estações ativas com faixas e artistas |
-| `GET` | `/api/stations/{slug}` | Retorna uma estação ativa pelo slug |
-| `GET` | `/api/tracks` | Lista faixas ativas |
-| `GET` | `/api/tracks?station_id={id}` | Filtra faixas por estação |
-| `GET` | `/api/stations/{slug}/now-playing` | Retorna faixa atual e offset da rádio |
+| Method | Endpoint                           | Description                                   |
+| ------ | ---------------------------------- | --------------------------------------------- |
+| `GET`  | `/api/health`                      | Checks whether the API is online              |
+| `GET`  | `/api/stations`                    | Lists active stations with tracks and artists |
+| `GET`  | `/api/stations/{slug}`             | Returns an active station by slug             |
+| `GET`  | `/api/tracks`                      | Lists active tracks                           |
+| `GET`  | `/api/tracks?station_id={id}`      | Filters tracks by station                     |
+| `GET`  | `/api/stations/{slug}/now-playing` | Returns the current track and radio offset    |
 
-Exemplo:
+Example:
 
 ```bash
 curl http://localhost:8000/api/health
 ```
 
-## Execução sem Docker
+## Running Without Docker
 
 ### Backend
 
@@ -202,7 +203,7 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Configure no `backend/.env` as credenciais de uma instância PostgreSQL local, por exemplo:
+Configure the credentials for a local PostgreSQL instance in `backend/.env`, for example:
 
 ```env
 DB_CONNECTION=pgsql
@@ -215,7 +216,7 @@ DB_PASSWORD=root
 
 ### Frontend
 
-Em outro terminal:
+In another terminal:
 
 ```bash
 cd frontend
@@ -223,34 +224,34 @@ npm install
 npm run dev
 ```
 
-O frontend será disponibilizado em [http://localhost:5173](http://localhost:5173).
+The frontend will be available at http://localhost:5173.
 
-## Scripts úteis
+## Useful Scripts
 
 ### Frontend
 
 ```bash
-npm run dev       # inicia o servidor de desenvolvimento
-npm run build     # gera o build de produção
-npm run lint      # executa o ESLint
-npm run preview   # pré-visualiza o build
+npm run dev       # starts the development server
+npm run build     # generates the production build
+npm run lint      # runs ESLint
+npm run preview   # previews the production build
 ```
 
 ### Backend
 
 ```bash
-php artisan test  # executa os testes
+php artisan test  # runs the tests
 php artisan migrate
 php artisan db:seed
 ```
 
-## Mídia
+## Media
 
-Os arquivos de áudio e backgrounds de produção ficam no Cloudflare R2. O sincronizador procura arquivos MP3 no prefixo `audios/` e backgrounds no prefixo `backgrounds/`.
+Production audio files and background images are stored in Cloudflare R2. The synchronizer looks for MP3 files under the `audios/` prefix and background images under the `backgrounds/` prefix.
 
-## Contribuição
+## Contributing
 
-1. Crie uma branch para sua alteração.
-2. Faça as mudanças e adicione testes quando necessário.
-3. Verifique o lint do frontend e os testes do backend.
-4. Abra um pull request descrevendo o que foi alterado.
+1. Create a branch for your changes.
+2. Make the necessary changes and add tests when appropriate.
+3. Run the frontend lint and backend tests.
+4. Open a pull request describing the changes.

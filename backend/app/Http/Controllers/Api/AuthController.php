@@ -13,9 +13,36 @@ use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
-    public function redirectToGoogle(): RedirectResponse
+    public function redirectToGoogle(Request $request): RedirectResponse
     {
+        // App nativo (Expo) informa para onde voltar, ex: lofiradio://auth/callback
+        $redirect = (string) $request->query('redirect', '');
+        if ($redirect !== '' && $this->isAllowedRedirect($redirect)) {
+            $request->session()->put('auth_redirect', $redirect);
+        } else {
+            $request->session()->forget('auth_redirect');
+        }
+
         return Socialite::driver('google')->redirect();
+    }
+
+    private function isAllowedRedirect(string $url): bool
+    {
+        $allowed = array_filter(array_map('trim', explode(',', env('APP_REDIRECT_SCHEMES', 'lofiradio://,exp://'))));
+        foreach ($allowed as $prefix) {
+            if (str_starts_with($url, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function callbackBase(): string
+    {
+        $redirect = session()->pull('auth_redirect');
+
+        return $redirect ?: rtrim(env('FRONTEND_URL', 'http://localhost:5173'), '/') . '/auth/callback';
     }
 
     public function handleGoogleCallback(): RedirectResponse
@@ -23,7 +50,7 @@ class AuthController extends Controller
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (\Throwable $th) {
-            return redirect(env('FRONTEND_URL', 'http://localhost:5173') . '/auth/callback?error=google_auth_failed');
+            return redirect($this->callbackBase() . '?error=google_auth_failed');
         }
 
         $user = User::query()->firstOrCreate(
@@ -39,9 +66,7 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth-token')->plainTextToken;
 
-        $frontendUrl = env('FRONTEND_URL', 'http://localhost:5173');
-
-        return redirect($frontendUrl . '/auth/callback#token=' . urlencode($token));
+        return redirect($this->callbackBase() . '#token=' . urlencode($token));
     }
 
     public function me(Request $request): JsonResponse

@@ -1,61 +1,63 @@
-import { FC } from 'react';
-
-interface AudioVisualizerProps {
-  isPlaying: boolean;
-  barCount?: number;
-  themeColor?: string;
-  stationSlug?: string;
-}
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 const STATION_SPEEDS: Record<string, number> = {
   'lofi-chill': 0.75,
-  'vaporwave': 0.6,
+  vaporwave: 0.6,
   'lofi-br': 0.9,
   'midnight-rnb': 1.4,
 };
 
-export const AudioVisualizer: FC<AudioVisualizerProps> = ({
-  isPlaying,
-  barCount = 48,
-  themeColor = '#38bdf8',
-  stationSlug = 'lofi-chill',
-}) => {
-  const baseSpeed = STATION_SPEEDS[stationSlug] || 1.0;
+interface Props {
+  isPlaying: boolean;
+  color: string;
+  stationSlug?: string;
+  barCount?: number;
+}
 
-  const bars = Array.from({ length: barCount }, (_, i) => {
-    // Curva de onda simétrica com centro mais alto
+/** Barras em "pixels" que respiram com a música; param em linha baixa quando pausado. */
+export const AudioVisualizer: React.FC<Props> = ({ isPlaying, color, stationSlug, barCount = 40 }) => {
+  const speed = STATION_SPEEDS[stationSlug ?? ''] ?? 1;
+  const values = useRef(Array.from({ length: barCount }, () => new Animated.Value(0.08))).current;
+
+  const shape = useMemo(() => values.map((_, i) => {
     const mid = barCount / 2;
-    const distanceFromCenter = Math.abs(i - mid) / mid;
-    const factor = 1 - distanceFromCenter * 0.4;
-
-    const duration = (baseSpeed * (0.6 + (i % 6) * 0.12) * factor).toFixed(2);
-    const delay = ((i % 5) * 0.08).toFixed(2);
-
+    const fromCenter = Math.abs(i - mid) / mid;
     return {
-      id: i,
-      duration: `${duration}s`,
-      delay: `${delay}s`,
+      peak: 1 - fromCenter * 0.55,
+      duration: Math.round(1000 * speed * (0.55 + (i % 6) * 0.11)),
+      delay: (i % 5) * 70,
     };
-  });
+  }), [values, barCount, speed]);
+
+  useEffect(() => {
+    if (!isPlaying) {
+      Animated.parallel(values.map((v) => Animated.timing(v, { toValue: 0.08, duration: 500, easing: Easing.out(Easing.exp), useNativeDriver: true }))).start();
+      return;
+    }
+    const loops = values.map((v, i) => Animated.loop(Animated.sequence([
+      Animated.delay(shape[i].delay),
+      Animated.timing(v, { toValue: shape[i].peak * (0.55 + ((i * 7) % 5) / 10), duration: shape[i].duration / 2, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0.15 + ((i * 3) % 4) / 20, duration: shape[i].duration / 2, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    ])));
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [isPlaying, values, shape]);
 
   return (
-    <div className="flex items-end justify-center gap-1 sm:gap-1.5 h-14 w-full px-2">
-      {bars.map((bar) => (
-        <span
-          key={bar.id}
-          className={`flex-1 max-w-[5px] rounded-full transition-all duration-300 ${
-            isPlaying ? 'animate-bounce-bar' : 'h-1 opacity-30'
-          }`}
-          style={{
-            backgroundColor: themeColor,
-            animationDuration: bar.duration,
-            animationDelay: bar.delay,
-            height: isPlaying ? undefined : '4px',
-          }}
+    <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {values.map((v, i) => (
+        <Animated.View
+          key={i}
+          style={[styles.bar, { backgroundColor: color, opacity: isPlaying ? 0.9 : 0.35, transform: [{ scaleY: v }] }]}
         />
       ))}
-    </div>
+    </View>
   );
 };
 
-export default AudioVisualizer;
+const styles = StyleSheet.create({
+  row: { height: 56, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 4, width: '100%' },
+  // origem da escala na base: altura cheia + translate via transformOrigin
+  bar: { flex: 1, maxWidth: 6, height: '100%', borderRadius: 1, transformOrigin: 'bottom' },
+});

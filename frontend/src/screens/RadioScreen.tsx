@@ -11,7 +11,7 @@ import { TrackSheet, TrackTab } from '../components/TrackSheet';
 import { VolumeBar } from '../components/VolumeBar';
 import { useFavorites } from '../context/FavoritesContext';
 import { usePlayer } from '../context/PlayerContext';
-import { radioService } from '../services/api';
+import { mediaUrl, radioService } from '../services/api';
 import { colors, fonts, R2_BACKGROUNDS, radius, space, withAlpha } from '../theme/tokens';
 import type { Station } from '../types/radio';
 
@@ -68,7 +68,7 @@ export const RadioScreen: React.FC = () => {
       {/* Cena da estação: o GIF é o protagonista, a interface recua. */}
       {currentStation?.background_url ? (
         <Image
-          source={currentStation.background_url}
+          source={mediaUrl(currentStation.background_url)}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={700}
@@ -142,7 +142,7 @@ export const RadioScreen: React.FC = () => {
           <View style={[styles.nowPlaying, wide && { flex: 1 }]}>
             <View style={[styles.cover, { borderColor: withAlpha(accent, 0.5) }]}>
               {currentTrack?.artist?.avatar_url
-                ? <Image source={currentTrack.artist.avatar_url} style={StyleSheet.absoluteFill} contentFit="cover" />
+                ? <Image source={mediaUrl(currentTrack.artist.avatar_url)} style={StyleSheet.absoluteFill} contentFit="cover" />
                 : <Music2 size={22} color={colors.textFaint} />}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>

@@ -6,3 +6,5 @@ ios/
 android/
 .env
 *.log
+.vercel
+.env*

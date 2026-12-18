@@ -77,3 +77,6 @@ export const radioService = {
   getNowPlaying: (slug: string) => api.get<NowPlaying>(`/stations/${slug}/now-playing`),
   getTracks: (stationId?: number) => api.get<Track[]>('/tracks', stationId !== undefined ? { station_id: stationId } : undefined),
 };
+
+/** URLs de mídia relativas (ex: /backgrounds/x.gif) são servidas pelo backend. */
+export const mediaUrl = (url?: string | null) => (!url ? null : /^https?:\/\//.test(url) ? url : `${BACKEND_URL}/${url.replace(/^\//, '')}`);

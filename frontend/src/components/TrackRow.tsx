@@ -3,6 +3,7 @@ import { Heart, Music2 } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, space, withAlpha } from '../theme/tokens';
+import { mediaUrl } from '../services/api';
 import type { Track } from '../types/radio';
 import { Tap } from './Pressable';
 
@@ -27,7 +28,7 @@ export const TrackRow: React.FC<Props> = ({ track, accent, isCurrent, isFavorite
     >
       <View style={styles.cover}>
         {track.artist?.avatar_url
-          ? <Image source={track.artist.avatar_url} style={StyleSheet.absoluteFill} contentFit="cover" />
+          ? <Image source={mediaUrl(track.artist.avatar_url)} style={StyleSheet.absoluteFill} contentFit="cover" />
           : <Music2 size={18} color={colors.textFaint} />}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

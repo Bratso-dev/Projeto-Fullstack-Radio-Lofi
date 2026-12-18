@@ -82,7 +82,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: http://localhost:8000/api
+        EXPO_PUBLIC_API_URL: http://localhost:8000/api
     container_name: react_app
     restart: unless-stopped
     ports:

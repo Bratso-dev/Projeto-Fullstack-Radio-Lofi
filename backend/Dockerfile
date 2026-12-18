@@ -28,5 +28,5 @@ COPY . .
 # 6. Gerar autoload otimizado de produção
 RUN composer dump-autoload --optimize --no-dev
 
-# 7. Script de inicialização respeitando $PORT e 0.0.0.0
-CMD ["sh", "-c", "php artisan migrate --force && (php artisan radio:sync-r2 || echo 'R2 sync failed; continuing with the existing database'); exec php artisan serve --host=0.0.0.0 --port=${PORT:-8000}"]
+# 7. Inicialização: APP_ROLE=worker roda o worker da rádio; padrão é a API (respeita $PORT)
+CMD ["sh", "-c", "php artisan migrate --force && if [ \"$APP_ROLE\" = worker ]; then exec php artisan radio:worker --interval=${RADIO_WORKER_INTERVAL_SECONDS:-1}; else (php artisan radio:sync-r2 || echo 'R2 sync failed; continuing with the existing database'); exec php artisan serve --host=0.0.0.0 --port=${PORT:-8000}; fi"]

@@ -1,16 +1,27 @@
-# React + Vite
+# Lo-Fi Radio — App (Expo / React Native + Web)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Um único código para iOS, Android e web (React Native Web via Expo Router).
 
-Currently, two official plugins are available:
+## Rodar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+cp .env.example .env        # ajuste EXPO_PUBLIC_API_URL
+npm install
+npm run web                 # navegador
+npm run ios | npm run android   # ou escaneie o QR com o Expo Go
+npm run build:web           # export estático em dist/ (usado no Docker)
+```
 
-## React Compiler
+No celular físico, `EXPO_PUBLIC_API_URL` deve apontar para o IP da máquina (não `localhost`).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Estrutura
 
-## Expanding the ESLint configuration
+- `app/` — rotas (Expo Router): `index` (boas-vindas ou rádio) e `auth/callback` (retorno do Google no web)
+- `src/context/` — `AuthContext` (sessão/Google), `PlayerContext` (expo-audio, sincroniza com `/now-playing`), `FavoritesContext`
+- `src/screens/`, `src/components/` — UI
+- `src/theme/tokens.ts` — cores, fontes (VT323 + Space Grotesk), espaçamentos
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Login com Google no app nativo
+
+O app abre `/api/auth/google?redirect=lofiradio://auth/callback`. O backend guarda o `redirect` na sessão
+(só aceita prefixos de `APP_REDIRECT_SCHEMES`, padrão `lofiradio://,exp://`) e devolve `#token=...` para o app.

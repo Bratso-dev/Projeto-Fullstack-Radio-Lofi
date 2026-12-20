@@ -141,10 +141,10 @@ VITE_API_URL=http://localhost:8000/api
 
 When running the application on another domain or port, update this value before starting Vite.
 
-On Railway, configure `VITE_API_URL` as a build variable for the frontend service, for example:
+On Railway, configure `EXPO_PUBLIC_API_URL` (or the legacy `VITE_API_URL`) as a build variable for the frontend service, for example:
 
 ```env
-VITE_API_URL=https://your-backend.up.railway.app/api
+EXPO_PUBLIC_API_URL=https://your-backend.up.railway.app/api
 ```
 
 For the backend service, configure at least:

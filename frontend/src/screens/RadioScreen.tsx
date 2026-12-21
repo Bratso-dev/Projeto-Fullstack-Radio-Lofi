@@ -62,6 +62,11 @@ export const RadioScreen: React.FC = () => {
 
   const accent = currentStation?.theme_color || colors.cyan;
   const fav = isFavorite(currentTrack?.id);
+  const tracksButton = (
+    <IconButton label="Ver faixas" onPress={() => setTracksTab('station')}>
+      <ListMusic size={22} color={colors.text} />
+    </IconButton>
+  );
 
   return (
     <View style={styles.root}>
@@ -75,6 +80,7 @@ export const RadioScreen: React.FC = () => {
           accessibilityLabel={`Cena da estação ${currentStation.name}`}
         />
       ) : null}
+      {Platform.OS === 'web' && <View style={styles.scanlines} pointerEvents="none" />}
       <LinearGradient colors={['rgba(10,8,32,0.85)', 'rgba(10,8,32,0)']} style={[styles.scrimTop, { height: 180 + insets.top }]} pointerEvents="none" />
       <LinearGradient colors={['rgba(10,8,32,0)', 'rgba(10,8,32,0.92)']} style={styles.scrimBottom} pointerEvents="none" />
 
@@ -135,22 +141,32 @@ export const RadioScreen: React.FC = () => {
       {/* Base: ondas + player */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space.md }]}>
         <View style={styles.vizWrap}>
-          <AudioVisualizer isPlaying={isPlaying && !isLoading} color={accent} stationSlug={currentStation?.slug} barCount={wide ? 56 : 32} />
+          <AudioVisualizer isPlaying={isPlaying && !isLoading} color={accent} stationSlug={currentStation?.slug} barCount={wide ? 72 : 36} />
         </View>
 
-        <View style={[styles.panel, wide && styles.panelWide]}>
-          <View style={[styles.nowPlaying, wide && { flex: 1 }]}>
-            <View style={[styles.cover, { borderColor: withAlpha(accent, 0.5) }]}>
+        <View style={[styles.panel, wide && styles.panelWide, { borderColor: withAlpha(accent, 0.22) }]}>
+          <LinearGradient
+            colors={['transparent', accent, colors.pink, 'transparent']}
+            locations={[0, 0.35, 0.65, 1]}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+            style={styles.panelEdge}
+            pointerEvents="none"
+          />
+          <View style={[styles.nowPlaying, wide && styles.slotStart]}>
+            <View style={[styles.cover, { borderColor: withAlpha(accent, 0.55), shadowColor: accent }]}>
               {currentTrack?.artist?.avatar_url
                 ? <Image source={mediaUrl(currentTrack.artist.avatar_url)} style={StyleSheet.absoluteFill} contentFit="cover" />
                 : <Music2 size={22} color={colors.textFaint} />}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={styles.liveRow}>
-                <View style={[styles.liveDot, { backgroundColor: isPlaying ? colors.pink : colors.textFaint }]} />
-                <Text style={styles.liveText} numberOfLines={1}>
-                  {isPlaying ? 'Ao vivo' : 'Pausado'}{currentStation ? ` · ${currentStation.name}` : ''}
-                </Text>
+                <View style={[styles.liveBadge, { backgroundColor: withAlpha(isPlaying ? colors.pink : colors.textFaint, 0.16) }]}>
+                  <View style={[styles.liveDot, { backgroundColor: isPlaying ? colors.pink : colors.textFaint }]} />
+                  <Text style={[styles.liveBadgeText, { color: isPlaying ? colors.pink : colors.textMuted }]}>
+                    {isPlaying ? 'AO VIVO' : 'PAUSADO'}
+                  </Text>
+                </View>
+                {currentStation ? <Text style={styles.liveText} numberOfLines={1}>{currentStation.name}</Text> : null}
               </View>
               <Text style={styles.trackTitle} numberOfLines={1}>{currentTrack?.title ?? 'Sintonizando…'}</Text>
               <Text style={styles.trackArtist} numberOfLines={1}>{currentTrack?.artist?.name ?? 'Lo-Fi Radio'}</Text>
@@ -164,25 +180,27 @@ export const RadioScreen: React.FC = () => {
             </IconButton>
           </View>
 
-          <View style={[styles.controls, wide && { flex: 1, justifyContent: 'flex-end' }]}>
-            <IconButton label="Ver faixas" onPress={() => setTracksTab('station')}>
-              <ListMusic size={22} color={colors.text} />
-            </IconButton>
+          <View style={[styles.controls, wide ? styles.controlsWide : styles.controlsStacked]}>
+            {!wide && <View style={styles.slotStart}>{tracksButton}</View>}
 
             <Tap
               onPress={player.togglePlay}
               disabled={!currentTrack && !isLoading}
               accessibilityLabel={isPlaying ? 'Pausar' : 'Tocar'}
-              style={({ hovered }) => [styles.play, { backgroundColor: accent }, hovered && { transform: [{ scale: 1.04 }] }]}
+              style={({ hovered }) => [styles.play, { shadowColor: accent, borderColor: withAlpha(accent, 0.3) }, hovered && { transform: [{ scale: 1.05 }] }]}
             >
-              {isLoading
-                ? <ActivityIndicator color={colors.night} />
-                : isPlaying
-                  ? <Pause size={28} color={colors.night} fill={colors.night} />
-                  : <Play size={28} color={colors.night} fill={colors.night} style={{ marginLeft: 3 }} />}
+              <LinearGradient colors={[accent, colors.pink]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.playFill} pointerEvents="none" />
+              <View style={styles.playIcon} pointerEvents="none">
+                {isLoading
+                  ? <ActivityIndicator color={colors.night} />
+                  : isPlaying
+                    ? <Pause size={28} color={colors.night} fill={colors.night} />
+                    : <Play size={28} color={colors.night} fill={colors.night} style={{ marginLeft: 3 }} />}
+              </View>
             </Tap>
 
-            <View style={styles.volume}>
+            <View style={[styles.slotEnd, styles.volume]}>
+              {wide && tracksButton}
               <IconButton label={isMuted ? 'Ativar som' : 'Silenciar'} onPress={player.toggleMute}>
                 {isMuted || volume === 0 ? <VolumeX size={22} color={colors.textMuted} /> : <Volume2 size={22} color={colors.text} />}
               </IconButton>
@@ -248,25 +266,49 @@ const styles = StyleSheet.create({
   retryText: { fontFamily: fonts.bold, fontSize: 13, color: colors.night },
 
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, gap: space.md, alignItems: 'center' },
-  vizWrap: { width: '100%', maxWidth: 960 },
+  // Ondas alinhadas ao conteúdo interno do card e apoiadas na borda dele.
+  vizWrap: { width: '100%', maxWidth: 960, paddingHorizontal: space.lg + space.xs, marginBottom: -space.md },
   panel: {
     width: '100%', maxWidth: 960, gap: space.lg,
-    padding: space.lg, borderRadius: radius.lg,
-    backgroundColor: 'rgba(21,17,58,0.94)', borderWidth: 1, borderColor: colors.line,
-    shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12,
+    padding: space.lg + 2, borderRadius: 22,
+    backgroundColor: 'rgba(15,12,44,0.82)', borderWidth: 1, borderColor: colors.line,
+    shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 32, shadowOffset: { width: 0, height: 18 }, elevation: 14,
+    // Desfoque funcional: mantém o texto legível sobre cenas muito claras.
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(140%)' } as object) : null),
   },
-  panelWide: { flexDirection: 'row', alignItems: 'center' },
+  panelEdge: { position: 'absolute', top: -1, left: 28, right: 28, height: 1, opacity: 0.9 },
+  scanlines: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    ...({ backgroundImage: 'repeating-linear-gradient(to bottom, rgba(10,8,32,0) 0px, rgba(10,8,32,0) 2px, rgba(10,8,32,0.16) 3px)', mixBlendMode: 'multiply' } as object),
+  },
+  panelWide: { flexDirection: 'row', alignItems: 'center', gap: space.xxl },
   nowPlaying: { flexDirection: 'row', alignItems: 'center', gap: space.md, minWidth: 0 },
-  cover: { width: 56, height: 56, borderRadius: radius.sm, borderWidth: 1, backgroundColor: colors.surfaceRaised, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  liveDot: { width: 6, height: 6, borderRadius: 3 },
+  cover: {
+    width: 64, height: 64, borderRadius: radius.md, borderWidth: 1,
+    shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, backgroundColor: colors.surfaceRaised, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: 4 },
+  liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, height: 20, borderRadius: radius.sm },
+  liveBadgeText: { fontFamily: fonts.pixel, fontSize: 16, lineHeight: 18, letterSpacing: 1.5 },
+  liveDot: { width: 6, height: 6, borderRadius: 1 },
   liveText: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted, flexShrink: 1 },
-  trackTitle: { fontFamily: fonts.bold, fontSize: 17, color: colors.text },
+  trackTitle: { fontFamily: fonts.bold, fontSize: 18, letterSpacing: -0.2, color: colors.text },
   trackArtist: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 1 },
 
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.lg },
-  play: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  volume: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  // Três colunas iguais: o play fica no centro exato, seja qual for a largura do volume.
+  controls: { flexDirection: 'row', alignItems: 'center' },
+  controlsStacked: { paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
+  // No desktop os controles entram direto na linha do card: [faixa | play | volume].
+  controlsWide: { display: 'contents' },
+  slotStart: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
+  slotEnd: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
+  play: {
+    width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 4, overflow: 'visible',
+    shadowOpacity: 0.55, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10,
+  },
+  playFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 30 },
+  playIcon: { zIndex: 1, alignItems: 'center', justifyContent: 'center' },
+  volume: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minWidth: 0 },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center', gap: space.xl },

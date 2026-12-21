@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { colors } from '../theme/tokens';
 
 const STATION_SPEEDS: Record<string, number> = {
   'lofi-chill': 0.75,
@@ -49,15 +51,18 @@ export const AudioVisualizer: React.FC<Props> = ({ isPlaying, color, stationSlug
       {values.map((v, i) => (
         <Animated.View
           key={i}
-          style={[styles.bar, { backgroundColor: color, opacity: isPlaying ? 0.9 : 0.35, transform: [{ scaleY: v }] }]}
-        />
+          style={[styles.bar, { opacity: isPlaying ? 0.95 : 0.35, transform: [{ scaleY: v }] }]}
+        >
+          {/* Base na cor da estação, topo em rosa: o degradê é revelado conforme a barra sobe. */}
+          <LinearGradient colors={[colors.pink, color]} style={StyleSheet.absoluteFill} />
+        </Animated.View>
       ))}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  row: { height: 56, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 4, width: '100%' },
+  row: { height: 48, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 3, width: '100%' },
   // origem da escala na base: altura cheia + translate via transformOrigin
-  bar: { flex: 1, maxWidth: 6, height: '100%', borderRadius: 1, transformOrigin: 'bottom' },
+  bar: { flex: 1, maxWidth: 10, height: '100%', borderTopLeftRadius: 2, borderTopRightRadius: 2, overflow: 'hidden', transformOrigin: 'bottom' },
 });

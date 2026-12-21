@@ -8,13 +8,23 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
-    public function redirectToGoogle(Request $request): RedirectResponse
+    public function redirectToGoogle(Request $request): RedirectResponse|JsonResponse
     {
+        if ($missing = $this->missingGoogleConfig()) {
+            Log::error('Login com Google desabilitado: variáveis de ambiente ausentes.', ['missing' => $missing]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Login com Google indisponível: configuração ausente (' . implode(', ', $missing) . ').',
+            ], 503);
+        }
+
         // App nativo (Expo) informa para onde voltar, ex: lofiradio://auth/callback
         $redirect = (string) $request->query('redirect', '');
         if ($redirect !== '' && $this->isAllowedRedirect($redirect)) {
@@ -24,6 +34,31 @@ class AuthController extends Controller
         }
 
         return Socialite::driver('google')->redirect();
+    }
+
+    /**
+     * Em produção, sem FRONTEND_URL/GOOGLE_REDIRECT_URI o login cairia em localhost.
+     *
+     * @return list<string>
+     */
+    private function missingGoogleConfig(): array
+    {
+        if (! app()->environment('production')) {
+            return [];
+        }
+
+        $missing = [];
+        if (blank(env('FRONTEND_URL'))) {
+            $missing[] = 'FRONTEND_URL';
+        }
+        if (blank(config('services.google.redirect'))) {
+            $missing[] = 'GOOGLE_REDIRECT_URI';
+        }
+        if (blank(config('services.google.client_id')) || blank(config('services.google.client_secret'))) {
+            $missing[] = 'GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET';
+        }
+
+        return $missing;
     }
 
     private function isAllowedRedirect(string $url): bool

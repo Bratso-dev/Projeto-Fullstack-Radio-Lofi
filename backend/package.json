@@ -4,7 +4,11 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "deploy": "cd .. && railway up --service api --detach",
+        "deploy:logs": "railway logs --service api",
+        "sync:r2": "railway ssh --service api -- php artisan radio:sync-r2 -v",
+        "migrate:prod": "railway ssh --service api -- php artisan migrate --force"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
